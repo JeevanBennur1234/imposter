@@ -1,0 +1,139 @@
+# Imposter · Who’s lying?
+
+A secret word party game for 3–12 players. Everyone uses their own screen. The group wins by picking an imposter in a blind vote.
+
+## Run locally
+
+Use Node.js 22.13 or newer on the Node 22 or 24 LTS line and npm. Run these commands from `imposter-game`.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the Vite URL printed in your terminal. With both Supabase variables blank, Vite development runs [PGlite](https://pglite.dev/) in memory on the development server. It uses the same PostgreSQL migrations as Supabase and emulates guest identities locally. No Docker or Supabase account is required for this mode.
+
+1. Enter a name, choose **Create room** and copy the invite link.
+2. Paste the link into two fresh tabs at the same origin. Give each player a name and select **Join**. Duplicating an existing tab can copy its session.
+3. Start the game from the host tab. Switch tabs to play each turn.
+
+Refresh restores a player in the same tab. Select the room code in the header to go home and **Resume** to return. Use **Leave room** in the lobby to free a seat. If the host leaves the lobby, the earliest connected player becomes host. Closing a tab can lose its identity. A local server restart clears all local rooms. Keep the local server on loopback because it trusts the development client’s identity.
+
+## Connect a hosted Supabase project
+
+1. Sign in at the [Supabase dashboard](https://supabase.com/dashboard). Use the dedicated Imposter project if available. Otherwise choose **New project**, select a Free organization, name it **imposter**, generate and privately save a database password, choose a nearby region and wait for provisioning. Stop if a paid upgrade is requested.
+2. Keep the Data API enabled for `public`. Never expose the `imposter` schema. Authenticate from the project directory. Complete the browser flow and enter any verification code only in the CLI. These PowerShell examples use Supabase CLI 3.8.0.
+
+```powershell
+$projectRef = Read-Host 'Enter the Supabase project reference'
+npx.cmd --yes supabase@3.8.0 login
+npx.cmd --yes supabase@3.8.0 link --project-ref $projectRef
+npx.cmd --yes supabase@3.8.0 migration list --remote=$projectRef
+npx.cmd --yes supabase@3.8.0 db push --remote=$projectRef --dry-run --skip-vault
+```
+
+3. Check the project name and reference in the CLI output. Proceed only if the dry run includes the expected pending migrations below. An up-to-date project needs no further push. Do not reset an existing database.
+
+| Order | Migration | Purpose |
+| --- | --- | --- |
+| 1 | [Original word bank](supabase/migrations/202612260001_word_bank.sql) | Six original categories and 60 entries |
+| 2 | [Game](supabase/migrations/202612260002_game.sql) | Room state and first version of the RPC |
+| 3 | [Online](supabase/migrations/202612260003_online.sql) | Member-only change events, host election, RPC updates, quotas and expiry |
+| 4 | [Maintenance](supabase/migrations/202612260004_maintenance.sql) | [Supabase Cron](https://supabase.com/docs/guides/cron) job for cleanup every five minutes |
+| 5 | [Curated word bank](supabase/migrations/202612260005_curated_word_bank.sql) | Preserve the original pairs and seed 659 unique pairs across 17 topics and three difficulties; add private deal history |
+| 6 | [Word-bank gameplay](supabase/migrations/202612260006_word_bank_gameplay.sql) | Authoritative category/difficulty filtering, randomized word order and no-repeat deals |
+
+4. Apply pending migrations and run the read-only checks. Both commands target the same explicit project.
+
+```powershell
+npx.cmd --yes supabase@3.8.0 db push --remote=$projectRef --skip-vault
+npx.cmd --yes supabase@3.8.0 db query --remote=$projectRef --read-only --file supabase/verify.sql
+```
+
+Check the [Realtime publication](https://supabase.com/docs/guides/realtime/postgres-changes) includes `public.imposter_events`. Never add private game tables. Expect every value in [the verification query](supabase/verify.sql) to be true. If the publication is missing, enable the events table in Publications. If maintenance cannot run, check availability of the Cron extension before retrying the pending maintenance migration.
+5. After the security checks pass, open **Authentication → Sign In / Providers**, enable [anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous) if needed and save. Leave protections and rate limits enabled. The CLI configuration in `supabase/config.jsonc` declares only the anonymous sign-in setting for hosted Auth.
+6. In **Connect** or **Settings → API Keys**, locate the project HTTPS URL and its [publishable key](https://supabase.com/docs/guides/getting-started/api-keys). Copy `.env.example` to `.env.local` only if the latter does not exist. Fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` locally. Never place a service role, secret key, database password or management token in Vite settings or chat.
+7. Restart `npm run dev`. The footer should show **Online game**. Run both hosted checks below. For deployment, set the same two variables in the build environment and run `npm run build`. Serve `dist/` over HTTPS. A build without settings deliberately shows **Online setup required**. Neither the production build nor `npm run preview` serves a local game API.
+
+## Hosted verification
+
+Use a dedicated test project. These checks create real anonymous accounts and temporary game rooms. They stop before gameplay when configuration is missing. They never substitute the developer database.
+
+```sh
+npm run test:live
+npm run test:online
+```
+
+- The live SDK test creates four guest sessions. It checks the Realtime change payload, membership and outsider access, private data, conflicting votes, timers, results, replay, a real 50-second heartbeat interruption, session restoration and host handoff.
+- The online browser test runs the three-tab scenario against the configured project, including a reload and a second round. It requires Playwright Chromium or the Chrome override described below.
+- These runs consume anonymous sign-in quota. Signing out does not delete an anonymous Auth account. Manage test accounts separately from room retention. For a device check, use the public HTTPS URL on separate phones and confirm synchronized phase changes. Localhost invite links only work on the same computer.
+
+## Rules
+
+- Room codes contain six characters. Both `K9X42B` and `K9X-42B` are accepted. Invite URLs use `?room=K9X42B`. Names are limited to 16 characters. Duplicate names get a numbered suffix.
+- The host picks one imposter or two with at least six players, a discussion of 2, 3 or 5 minutes, one of 17 topical categories (or **Mixed**) and Easy, Medium or Hard difficulty. The 659 unique pairs span Indian culture and food, college life, technology, sports, and general international topics alongside the original categories. Every category has eligible pairs at every difficulty.
+- Mixed draws across every topic at the selected difficulty. The database chooses the pair, randomizes which word is the majority word, and records the deal privately per room. A room will not repeat a pair in its selected category/difficulty bank until it has used every eligible pair; after that, its history resets and a fresh cycle begins.
+- Tap to reveal or hide your word. Everyone marks themselves ready, or the host starts discussion early. Describe the word aloud without saying it. The host can pause, resume, add a minute or open voting.
+- Vote once for another player. Results open when everyone votes or the host closes voting. The most-voted player decides the outcome. The first player to receive a vote among tied leaders wins the tie. With no votes the imposters win.
+- Results show both words, the imposters and each ballot. **New round** deals immediately using the same settings. **Back to lobby** allows roster and settings changes.
+
+## Curated word bank
+
+The private database bank contains **659 unique pairs**. Every topical category has pairs at each difficulty. Counts below include the original valid pairs, which remain available under their existing category labels. Mixed is a mode, not a duplicate category of stored pairs.
+
+| Category | Unique pairs |
+| --- | ---: |
+| Animals | 30 |
+| Arts & Music | 43 |
+| College Life | 43 |
+| Everyday Objects | 30 |
+| Food & Drink | 30 |
+| Indian Culture & Festivals | 42 |
+| Indian Food | 42 |
+| International Topics | 42 |
+| Money & Business | 42 |
+| Movies & Fun | 31 |
+| Nature & Weather | 43 |
+| Places | 30 |
+| Science & Space | 42 |
+| Sports | 42 |
+| Technology | 43 |
+| Travel & Transport | 42 |
+| Work & Professions | 42 |
+
+Difficulty totals: **Easy 223**, **Medium 218**, **Hard 218**. The server filters by the room's selected category and difficulty, flips word order randomly, and prevents repeats within that eligible bank for each room until that bank is exhausted.
+
+## Code map
+
+| Location | Responsibility |
+| --- | --- |
+| `src/App.tsx`, `src/screens/`, `src/components/` | Phase navigation, six screens, accessible controls and help |
+| `src/hooks/` | Session recovery, polling, actions, stale responses and connection errors |
+| `src/types/game.ts` | Strict command types and Zod response validation |
+| `src/game/`, `src/utils/` | Results, clock display, invite links and tab storage |
+| `src/services/` | Local transport and lazy-loaded Supabase client |
+| `supabase/migrations/` | Word pairs and difficulty, private room deal history, room membership, host permissions, deadlines, dealing and ballots |
+| `dev/` | Vite-only local database and RPC handler |
+| `tests/` | Database integration tests, rules and browser flow |
+
+A [PostgreSQL function](https://supabase.com/docs/guides/database/functions) locks the room row during each command. It returns a player-specific view. The private word bank and room deal history have row-level security enabled and no direct player grants; word selection and repeat prevention happen transactionally on the database. Only results include the pair, imposter IDs and full ballots. Realtime sends an opaque topic and revision to room members. The client waits for the Postgres change subscription to be ready and refreshes the current player’s view. Each subsequent event prompts another RPC. A 10-second heartbeat covers missed events. When a subscription is unavailable, the client polls the same backend every 1.5 seconds while visible and every 5 seconds while hidden. Each client renders a countdown locally from the server’s remaining time. The first request after a deadline moves the room into voting.
+
+## Checks
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser suite starts and closes an isolated local server on port 5186. To use installed Chrome instead of downloading Chromium, set `$env:PLAYWRIGHT_CHANNEL = "chrome"` in PowerShell before running the test.
+
+## Operations and limits
+
+- A 45-second heartbeat gap marks a player offline on the next room request. The earliest connected participant takes over if needed. Reloading in the same tab retains the player, word and ballot. A returning host does not displace the replacement. Background tabs can be suspended long enough to trigger handoff.
+- Offline players keep their seats during a round. The host can advance the secret phase or close voting. Before the next deal, wait for those players or return to the lobby to remove them. A kicked account cannot rejoin that room. Losing tab storage loses the guest identity.
+- The database serializes transitions per room and enforces round numbers and one vote per player. Per account, each minute allows up to 180 requests, 60 changes, 20 join attempts and 5 creates. Failed attempts count. Anonymous accounts can be replaced, so monitor Supabase Auth quotas and configure a compatible CAPTCHA flow before an untrusted public launch.
+- Rooms expire after 30 minutes without requests or 12 hours in total. The last lobby departure deletes the room immediately. The scheduled job removes up to 500 expired rooms per run and purges stale counters. A request against an expired room also removes it. PGlite runs no scheduled jobs.

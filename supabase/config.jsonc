@@ -1,0 +1,8 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "imposter-game",
+  // Keep the CLI diff scoped to guest sign-in. Hosting defaults stay with the project.
+  "auth": {
+    "enable_anonymous_sign_ins": true
+  }
+}

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 264" fill="none">
+<defs>
+<linearGradient id="gold" x2=".25" y2="1"><stop stop-color="#ffef91"/><stop offset="1" stop-color="#ffac27"/></linearGradient>
+<linearGradient id="lilac" x2=".1" y2="1"><stop stop-color="#bf97ff"/><stop offset="1" stop-color="#7043de"/></linearGradient>
+<linearGradient id="pink" x2=".2" y2="1"><stop stop-color="#ff96ad"/><stop offset="1" stop-color="#fc396b"/></linearGradient>
+<g id="card"><rect x="-69" y="-94" width="138" height="196" rx="17" fill="#100926" stroke="#100926" stroke-width="7"/>
+<rect x="-69" y="-98" width="138" height="196" rx="17" stroke="#130d2d" stroke-width="5"/>
+<rect x="-60" y="-89" width="120" height="178" rx="10" stroke="white" stroke-opacity=".54" stroke-width="2.6"/>
+<path d="M-47 -77v14m-7 -7h14M47 77V63m-7 7h14" stroke="#23153e" stroke-width="4" stroke-linecap="round"/></g>
+<path id="star" d="M0-20Q2-2 15 0Q2 2 0 20Q-2 2-15 0Q-2-2 0-20"/>
+<g id="query" stroke="#271544" stroke-width="19" stroke-linecap="round"><path d="M-27-24C-26-60 32-59 29-24C28-2 0-7 0 12M0 43v1"/></g>
+</defs>
+<use href="#star" fill="#ffd54a" transform="translate(71 90) scale(.85)"/>
+<use href="#star" fill="#ed94f3" transform="translate(354 36) scale(.65)"/>
+<use href="#star" fill="#ffdb63" transform="translate(424 144) scale(.96)"/>
+<use href="#star" fill="#fff6de" transform="translate(118 42) scale(.45)"/>
+<use href="#star" fill="#bda2ff" transform="translate(44 194) scale(.45)"/>
+<path d="M165 47l-16-15m33 5-8-22m137 38 14-17m73 59 19-13m-12 25 17-4M64 149l-20-10m16 24-24-1" stroke="#9c76f7" stroke-width="5" stroke-linecap="round"/>
+<g transform="translate(148 164) rotate(-23)"><use href="#card" fill="url(#lilac)"/><use href="#query" transform="translate(-9 -6) scale(.83)"/></g>
+<g transform="translate(333 163) rotate(22)"><use href="#card" fill="url(#pink)"/><use href="#query" transform="translate(9 -6) scale(.83)"/></g>
+<g transform="translate(240 130) rotate(-5) scale(1.12)">
+<use href="#card" fill="url(#gold)"/>
+<path d="M-57 80Q-54 60-30 51L-47 31L-21 28H21L47 31L30 51Q54 60 57 80Z" fill="#251641"/>
+<path d="M-37 35L-10 47L-6 70ZM37 35L10 47L6 70Z" fill="#7044ba"/>
+<path d="M-35-8Q-35 44 0 50Q35 44 35-8" fill="#221636" stroke="#ffbd3d" stroke-width="3"/>
+<path d="M-23 6Q-12 7-5 15Q-21 23-23 6M23 6Q12 7 5 15Q21 23 23 6" fill="#fff9cc"/>
+<path d="M-37-15L-27-52Q-24-62-13-58L0-54L15-58Q24-60 27-51L37-15Z" fill="#2c194d" stroke="#170e32" stroke-width="4" stroke-linejoin="round"/>
+<path d="M-30-34Q0-26 30-34L34-21Q0-13-34-21" fill="#955bf2"/>
+<path d="M-53-18Q0-6 53-18Q55-17 52-13Q0 13-52-13Q-55-15-53-18Z" fill="#211134" stroke="#170e32" stroke-width="4"/>
+<path d="M-20-44l2-6 9 2" stroke="#8353c5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg>
