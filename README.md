@@ -2,9 +2,11 @@
 
 A secret word party game for 3–12 players. Everyone uses their own screen. The group wins by picking an imposter in a blind vote.
 
+**Play live:** [https://imposter-party-gray.vercel.app/](https://imposter-party-gray.vercel.app/)
+
 ## Run locally
 
-Use Node.js 22.13 or newer on the Node 22 or 24 LTS line and npm. Run these commands from `imposter-game`.
+Use Node.js 22.13 or newer on the Node 22 or 24 LTS line and npm. Run these commands from `imposter`.
 
 ```sh
 npm ci
@@ -42,6 +44,7 @@ npx.cmd --yes supabase@3.8.0 db push --remote=$projectRef --dry-run --skip-vault
 | 4 | [Maintenance](supabase/migrations/202612260004_maintenance.sql) | [Supabase Cron](https://supabase.com/docs/guides/cron) job for cleanup every five minutes |
 | 5 | [Curated word bank](supabase/migrations/202612260005_curated_word_bank.sql) | Preserve the original pairs and seed 659 unique pairs across 17 topics and three difficulties; add private deal history |
 | 6 | [Word-bank gameplay](supabase/migrations/202612260006_word_bank_gameplay.sql) | Authoritative category/difficulty filtering, randomized word order and no-repeat deals |
+| 7 | [Expand word bank](supabase/migrations/202612300001_expand_word_bank.sql) | Add 125 word pairs across base categories |
 
 4. Apply pending migrations and run the read-only checks. Both commands target the same explicit project.
 
