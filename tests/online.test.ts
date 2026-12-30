@@ -51,6 +51,15 @@ it('applies RLS for two members and a nonmember, and revokes kicked players imme
     await expect(asPlayer(ids[i]!, 'select * from imposter.room_pair_history')).rejects.toThrow(
       /permission denied/,
     )
+    await expect(asPlayer(ids[i]!, 'select * from imposter.recent_words')).rejects.toThrow(
+      /permission denied/,
+    )
+    await expect(asPlayer(ids[i]!, 'select * from imposter.word_history_owners')).rejects.toThrow(
+      /permission denied/,
+    )
+    await expect(
+      asPlayer(ids[i]!, "select imposter.pick_fresh_pair(auth.uid(),'Mixed','Easy')"),
+    ).rejects.toThrow(/permission denied/)
     await expect(asPlayer(ids[i]!, 'select * from imposter.rooms')).rejects.toThrow(
       /permission denied/,
     )

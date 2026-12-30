@@ -44,7 +44,8 @@ npx.cmd --yes supabase@3.8.0 db push --remote=$projectRef --dry-run --skip-vault
 | 4 | [Maintenance](supabase/migrations/202612260004_maintenance.sql) | [Supabase Cron](https://supabase.com/docs/guides/cron) job for cleanup every five minutes |
 | 5 | [Curated word bank](supabase/migrations/202612260005_curated_word_bank.sql) | Preserve the original pairs and seed 659 unique pairs across 17 topics and three difficulties; add private deal history |
 | 6 | [Word-bank gameplay](supabase/migrations/202612260006_word_bank_gameplay.sql) | Authoritative category/difficulty filtering, randomized word order and no-repeat deals |
-| 7 | [Expand word bank](supabase/migrations/202612300001_expand_word_bank.sql) | Add 125 word pairs across base categories |
+| 7 | [Expand word bank](supabase/migrations/202612300001_expand_word_bank.sql) | Add 125 candidate pairs across base categories, with duplicates skipped |
+| 8 | [Word variety](supabase/migrations/202612300002_word_variety.sql) | Expand themed pairs and enforce a creator-scoped 500-word rolling cooldown |
 
 4. Apply pending migrations and run the read-only checks. Both commands target the same explicit project.
 
@@ -74,37 +75,21 @@ npm run test:online
 ## Rules
 
 - Room codes contain six characters. Both `K9X42B` and `K9X-42B` are accepted. Invite URLs use `?room=K9X42B`. Names are limited to 16 characters. Duplicate names get a numbered suffix.
-- The host picks one imposter or two with at least six players, a discussion of 2, 3 or 5 minutes, one of 17 topical categories (or **Mixed**) and Easy, Medium or Hard difficulty. The 659 unique pairs span Indian culture and food, college life, technology, sports, and general international topics alongside the original categories. Every category has eligible pairs at every difficulty.
-- Mixed draws across every topic at the selected difficulty. The database chooses the pair, randomizes which word is the majority word, and records the deal privately per room. A room will not repeat a pair in its selected category/difficulty bank until it has used every eligible pair; after that, its history resets and a fresh cycle begins.
+- The host picks one imposter or two with at least six players, a discussion of 2, 3 or 5 minutes, one of 17 topical categories (or **Mixed**) and Easy, Medium or Hard difficulty. The expanded word bank spans Indian culture and food, college life, technology, sports, and general international topics alongside the original categories. Every category has eligible pairs at every difficulty.
+- Mixed draws across every topic at the selected difficulty. The database chooses the pair, randomizes which word is the majority word, and excludes both individual words from the room creator's previous 250 deals (500 words), even when the creator creates another room or changes game settings. The room keeps its original history owner if the host changes.
+- A word is eligible again only after 250 intervening deals. If the selected category and difficulty have no eligible pair, the server rejects the deal instead of repeating words or silently changing the settings. Choose Mixed or another difficulty in the lobby to continue; narrow categories have smaller word pools.
+- This history starts when migration 8 is applied, persists for the same guest authentication identity, and expires after 30 days of inactivity. Reloading the same tab retains the identity; opening a new guest session (for example, a new tab after closing the original) creates a separate history.
 - Tap to reveal or hide your word. Everyone marks themselves ready, or the host starts discussion early. Describe the word aloud without saying it. The host can pause, resume, add a minute or open voting.
 - Vote once for another player. Results open when everyone votes or the host closes voting. The most-voted player decides the outcome. The first player to receive a vote among tied leaders wins the tie. With no votes the imposters win.
 - Results show both words, the imposters and each ballot. **New round** deals immediately using the same settings. **Back to lobby** allows roster and settings changes.
 
-## Curated word bank
+## Curated word bank and 500-word cooldown
 
-The private database bank contains **659 unique pairs**. Every topical category has pairs at each difficulty. Counts below include the original valid pairs, which remain available under their existing category labels. Mixed is a mode, not a duplicate category of stored pairs.
+Migration 8 expands the bank to **4,361 unique unordered pairs and 2,083 distinct words/phrases** across 17 topical categories and three difficulties (verified against all local migrations). Related-word groups are curated offline; SQL combines terms within each group and skips duplicate unordered pairs, ignoring case and edge whitespace. Mixed is a mode, not a stored category.
 
-| Category | Unique pairs |
-| --- | ---: |
-| Animals | 30 |
-| Arts & Music | 43 |
-| College Life | 43 |
-| Everyday Objects | 30 |
-| Food & Drink | 30 |
-| Indian Culture & Festivals | 42 |
-| Indian Food | 42 |
-| International Topics | 42 |
-| Money & Business | 42 |
-| Movies & Fun | 31 |
-| Nature & Weather | 43 |
-| Places | 30 |
-| Science & Space | 42 |
-| Sports | 42 |
-| Technology | 43 |
-| Travel & Transport | 42 |
-| Work & Professions | 42 |
+The game does **not** call an AI model or any additional paid API during gameplay. It selects only from the private database bank and enforces word-level history transactionally. Two related words are dealt each round; both are blocked for the next 250 deals for that creator's authenticated account. History is bounded to 500 recent normalized words per account and shared across the creator's rooms, categories and difficulty settings. The game never silently resets the cooldown when a pool is exhausted.
 
-Difficulty totals: **Easy 223**, **Medium 218**, **Hard 218**. The server filters by the room's selected category and difficulty, flips word order randomly, and prevents repeats within that eligible bank for each room until that bank is exhausted.
+The 500-word rule is a strict cooldown, not a promise that every narrow category always contains another eligible pair. Use Mixed for the widest available vocabulary. Existing rooms begin accumulating the new history when the migration is installed.
 
 ## Code map
 
@@ -115,11 +100,11 @@ Difficulty totals: **Easy 223**, **Medium 218**, **Hard 218**. The server filter
 | `src/types/game.ts` | Strict command types and Zod response validation |
 | `src/game/`, `src/utils/` | Results, clock display, invite links and tab storage |
 | `src/services/` | Local transport and lazy-loaded Supabase client |
-| `supabase/migrations/` | Word pairs and difficulty, private room deal history, room membership, host permissions, deadlines, dealing and ballots |
+| `supabase/migrations/` | Word pairs and difficulty, private word cooldown history, room membership, host permissions, deadlines, dealing and ballots |
 | `dev/` | Vite-only local database and RPC handler |
 | `tests/` | Database integration tests, rules and browser flow |
 
-A [PostgreSQL function](https://supabase.com/docs/guides/database/functions) locks the room row during each command. It returns a player-specific view. The private word bank and room deal history have row-level security enabled and no direct player grants; word selection and repeat prevention happen transactionally on the database. Only results include the pair, imposter IDs and full ballots. Realtime sends an opaque topic and revision to room members. The client waits for the Postgres change subscription to be ready and refreshes the current player’s view. Each subsequent event prompts another RPC. A 10-second heartbeat covers missed events. When a subscription is unavailable, the client polls the same backend every 1.5 seconds while visible and every 5 seconds while hidden. Each client renders a countdown locally from the server’s remaining time. The first request after a deadline moves the room into voting.
+A [PostgreSQL function](https://supabase.com/docs/guides/database/functions) locks the room row during each command. It returns a player-specific view. The private word bank, room deal history and creator history tables have row-level security enabled and no direct player grants; word selection and repeat prevention happen transactionally in the database. A creator-specific row lock serializes deals even across different rooms. Only results include the pair, imposter IDs and full ballots. Realtime sends an opaque topic and revision to room members. The client waits for the Postgres change subscription to be ready and refreshes the current player’s view. Each subsequent event prompts another RPC. A 10-second heartbeat covers missed events. When a subscription is unavailable, the client polls the same backend every 1.5 seconds while visible and every 5 seconds while hidden. Each client renders a countdown locally from the server’s remaining time. The first request after a deadline moves the room into voting.
 
 ## Checks
 
@@ -139,4 +124,4 @@ The browser suite starts and closes an isolated local server on port 5186. To us
 - A 45-second heartbeat gap marks a player offline on the next room request. The earliest connected participant takes over if needed. Reloading in the same tab retains the player, word and ballot. A returning host does not displace the replacement. Background tabs can be suspended long enough to trigger handoff.
 - Offline players keep their seats during a round. The host can advance the secret phase or close voting. Before the next deal, wait for those players or return to the lobby to remove them. A kicked account cannot rejoin that room. Losing tab storage loses the guest identity.
 - The database serializes transitions per room and enforces round numbers and one vote per player. Per account, each minute allows up to 180 requests, 60 changes, 20 join attempts and 5 creates. Failed attempts count. Anonymous accounts can be replaced, so monitor Supabase Auth quotas and configure a compatible CAPTCHA flow before an untrusted public launch.
-- Rooms expire after 30 minutes without requests or 12 hours in total. The last lobby departure deletes the room immediately. The scheduled job removes up to 500 expired rooms per run and purges stale counters. A request against an expired room also removes it. PGlite runs no scheduled jobs.
+- Rooms expire after 30 minutes without requests or 12 hours in total. The last lobby departure deletes the room immediately. The scheduled job removes up to 500 expired rooms and up to 500 histories inactive for 30 days per run, and purges stale rate-limit counters. A request against an expired room also removes it. PGlite runs no scheduled jobs.

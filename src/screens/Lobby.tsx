@@ -92,6 +92,10 @@ export function Lobby({ room, host, busy, act }: GameProps) {
               current={room.difficulty}
               onChange={(difficulty) => act({ action: 'settings', difficulty })}
             />
+            <p className="text-sm text-mist">
+              Words used in the last 250 rounds by the room creator are excluded. Choose Mixed for
+              the widest word variety.
+            </p>
             <Choices
               title="Discussion timer"
               values={minutes}
