@@ -378,6 +378,54 @@
     color: #231442;
     background: linear-gradient(145deg, #ffdf66, #ff89ab);
   }
+  .meaning-card {
+    text-align: left;
+    border-radius: 15px;
+    border: 1px solid #68518e;
+    background: #1a1230;
+    padding: 13px 15px;
+    margin: -12px 0 18px;
+    overflow-wrap: anywhere;
+  }
+  .meaning-label,
+  .meaning-details summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #ffe586;
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+  .meaning-details {
+    margin: -12px 0 20px;
+  }
+  .meaning-details summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  .meaning-details summary::-webkit-details-marker {
+    display: none;
+  }
+  .meaning-details summary::after {
+    content: '+';
+    margin-left: auto;
+  }
+  .meaning-details[open] summary::after {
+    content: '−';
+  }
+  .meaning-copy {
+    margin-top: 7px;
+    display: grid;
+    gap: 4px;
+  }
+  .meaning-copy p:first-child {
+    color: #fcf9ff;
+    font-weight: 600;
+  }
+  .meaning-copy p {
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
   .confetti {
     position: fixed;
     inset: 0;

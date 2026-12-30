@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { openDatabase, rpc } from '../dev/database'
 import { roomSchema } from '../src/types/game'
+import { getWordMeaning } from '../src/game/meaning'
 
 let db: Awaited<ReturnType<typeof openDatabase>>
 beforeAll(async () => {
@@ -43,6 +44,28 @@ async function dealtPair(code: string) {
   )
   return rows.at(-1)!
 }
+
+it('provides offline meanings for every word in the database', async () => {
+  const { rows } = await db.query<{ word: string; category: string }>(
+    'select word_a word, category from imposter.word_pairs union select word_b word, category from imposter.word_pairs',
+  )
+  expect(rows.length).toBeGreaterThanOrEqual(2083)
+  const missing = rows.filter(({ word, category }) => {
+    const explanation = getWordMeaning(word, category)
+    return !explanation || explanation.length !== 2 || explanation.some((line) => !line.trim())
+  })
+  expect(missing).toEqual([])
+})
+
+it('normalizes words, handles missing ones, and distinguishes ambiguous terms', () => {
+  expect(getWordMeaning('  KALAMKARI  ', 'Indian Culture & Festivals')?.[0]).toMatch(/textile/i)
+  expect(getWordMeaning('mouse', 'Animals')?.[0]).toMatch(/rodent/i)
+  expect(getWordMeaning('mouse', 'Technology')?.[0]).toMatch(/pointing device/i)
+  expect(getWordMeaning('BGP', 'Technology')?.[0]).toMatch(/routing protocol/i)
+  expect(getWordMeaning(null)).toBeUndefined()
+  expect(getWordMeaning('not-in-the-word-bank')).toBeUndefined()
+  expect(getWordMeaning('__proto__')).toBeUndefined()
+})
 
 it('seeds at least 3,000 unique pairs across meaningful categories and all difficulties', async () => {
   const { rows } = await db.query<{ total: number; categories: number }>(

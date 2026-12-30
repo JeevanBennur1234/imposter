@@ -33,12 +33,38 @@ test('three independent tabs play, reload, vote and replay', async ({ context, p
   await button(host, 'Animals').click()
   await button(host, 'Start game').click()
   const words = []
+  const explanations: Record<string, string> = {}
   for (const p of [host, guest, phone]) {
-    await p.getByRole('button', { name: /Tap to reveal/ }).click()
-    words.push(await p.locator('.word b').innerText())
+    const reveal = p.getByRole('button', { name: /Tap to reveal/ })
+    await expect(reveal).toBeVisible()
+    await expect(p.getByTestId('word-meaning')).toHaveCount(0)
+    await reveal.click()
+    const word = await p.locator('.word b').innerText()
+    words.push(word)
+    const meaning = p.getByTestId('word-meaning')
+    await expect(meaning).toBeVisible()
+    await expect(meaning.locator('p')).toHaveCount(2)
+    const explanation = await meaning.innerText()
+    if (explanations[word]) expect(explanation).toBe(explanations[word])
+    explanations[word] = explanation
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await p.getByRole('button', { name: /Tap to hide/ }).click()
+    await expect(meaning).toHaveCount(0)
+    await reveal.click()
+    await expect(meaning).toBeVisible()
     await button(p, 'I’m ready').click()
   }
   expect(new Set(words).size).toBe(2)
+  for (const [i, p] of [host, guest, phone].entries()) {
+    await expect(heading(p, 'Discussion')).toBeVisible()
+    await expect(p.getByTestId('word-meaning')).not.toBeVisible()
+    await p.getByText('Show meaning', { exact: true }).click()
+    await expect(p.getByTestId('word-meaning')).toHaveText(explanations[words[i]!]!, {
+      useInnerText: true,
+    })
+    await p.getByText('Show meaning', { exact: true }).click()
+    await expect(p.getByTestId('word-meaning')).not.toBeVisible()
+  }
   await button(host, 'Pause').click()
   await button(host, '+1 min').click()
   await expect(host.getByRole('timer')).toHaveText(/^(04:00|03:5\d)$/)

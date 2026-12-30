@@ -8,7 +8,7 @@ const steps = [
   ],
   [
     'Peek at your word',
-    'Most players get the same word. One or two imposters get a similar word. Even the imposters have to figure out which side they’re on.',
+    'Most players get the same word. One or two imposters get a similar word. Read the short meaning if you need it. Even the imposters have to figure out which side they’re on.',
   ],
   [
     'Trade clues',

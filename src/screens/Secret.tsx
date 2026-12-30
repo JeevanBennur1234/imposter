@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Check } from 'lucide-react'
+import { WordMeaning } from '../components/WordMeaning'
 import type { GameProps } from '../types/game'
 
 export function Secret({ room, host, busy, act }: GameProps) {
@@ -23,6 +24,7 @@ export function Secret({ room, host, busy, act }: GameProps) {
           </>
         )}
       </button>
+      {visible && <WordMeaning word={room.word} category={room.category} />}
       <p aria-live="polite">
         {room.readyCount} / {room.players.length} ready
       </p>

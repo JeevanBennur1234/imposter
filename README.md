@@ -106,6 +106,10 @@ The 500-word rule is a strict cooldown, not a promise that every narrow category
 
 A [PostgreSQL function](https://supabase.com/docs/guides/database/functions) locks the room row during each command. It returns a player-specific view. The private word bank, room deal history and creator history tables have row-level security enabled and no direct player grants; word selection and repeat prevention happen transactionally in the database. A creator-specific row lock serializes deals even across different rooms. Only results include the pair, imposter IDs and full ballots. Realtime sends an opaque topic and revision to room members. The client waits for the Postgres change subscription to be ready and refreshes the current player’s view. Each subsequent event prompts another RPC. A 10-second heartbeat covers missed events. When a subscription is unavailable, the client polls the same backend every 1.5 seconds while visible and every 5 seconds while hidden. Each client renders a countdown locally from the server’s remaining time. The first request after a deadline moves the room into voting.
 
+## Offline word meanings
+
+All 2,083 distinct words in the seeded bank have a short meaning and an example, context note, or topic label. Definitions are displayed only for the current player once they reveal their word; the discussion screen offers a collapsible meaning. The offline glossary combines WordNet 3.1 definitions with curated game-specific explanations (including Indian foods, culture, technology and phrases). See [WordNet license](public/wordnet-license.txt). No API key, dictionary service or AI runtime is needed; no word-selection or repeat-prevention logic changes. When adding new words, also update src/game/wordMeanings.ts; the database coverage test detects missing definitions.
+
 ## Checks
 
 ```sh

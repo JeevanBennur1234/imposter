@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { timeLeft } from '../game/rules'
+import { WordMeaning } from '../components/WordMeaning'
 import type { GameProps } from '../types/game'
 
 export function Discussion({ room, host, busy, act, received }: GameProps & { received: number }) {
@@ -29,6 +30,7 @@ export function Discussion({ room, host, busy, act, received }: GameProps & { re
       <p className="my-6">
         Your word · <strong className="text-white">{room.word}</strong>
       </p>
+      <WordMeaning word={room.word} category={room.category} collapsible />
       {host ? (
         <fieldset disabled={busy || !left}>
           <div className="flex gap-3 mb-3">
