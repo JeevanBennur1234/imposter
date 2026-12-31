@@ -35,6 +35,44 @@ export function Lobby({ room, host, busy, act }: GameProps) {
         <p role="status" className="text-center break-all">
           {notice}
         </p>
+        {host && room.joinRequests.length > 0 && (
+          <div className="mt-6" aria-live="polite">
+            <h2>
+              Join requests <small>{room.joinRequests.length}</small>
+            </h2>
+            <ul>
+              {room.joinRequests.map((req) => (
+                <li key={req.id} className="row flex-wrap gap-2">
+                  <b className="number">{req.name.slice(0, 1).toUpperCase()}</b>
+                  <div className="min-w-0 flex-1">
+                    <strong className="break-all block">{req.name}</strong>
+                    {req.previouslyRemoved && (
+                      <small className="text-rose-200">Removed earlier</small>
+                    )}
+                  </div>
+                  <div className="flex gap-2 ml-auto">
+                    <button
+                      className="chip text-emerald-200 border-emerald-400/50 bg-emerald-950/60"
+                      aria-label={'Approve ' + req.name}
+                      disabled={busy || count >= 12}
+                      onClick={() => act({ action: 'approve', target: req.id })}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      className="chip text-rose-200 border-rose-400/50 bg-rose-950/60"
+                      aria-label={'Deny ' + req.name}
+                      disabled={busy}
+                      onClick={() => act({ action: 'deny', target: req.id })}
+                    >
+                      Deny
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <h2 className="mt-6">
           Players <small>{count}/12</small>
         </h2>
@@ -54,7 +92,13 @@ export function Lobby({ room, host, busy, act }: GameProps) {
                     aria-label={'Kick ' + player.name}
                     disabled={busy}
                     onClick={() => {
-                      if (confirm('Remove ' + player.name + ' from the room?'))
+                      if (
+                        confirm(
+                          'Remove ' +
+                            player.name +
+                            ' from the room? They will need your approval to rejoin.',
+                        )
+                      )
                         act({ action: 'kick', target: player.id })
                     }}
                   >

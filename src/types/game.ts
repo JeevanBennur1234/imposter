@@ -28,6 +28,16 @@ const resultSchema = z.object({
   spies: z.array(id),
   ballots: z.array(z.object({ from: id, to: id })),
 })
+const joinRequestSchema = z.object({
+  id,
+  name: z.string(),
+  previouslyRemoved: z.boolean(),
+})
+export const pendingJoinSchema = z.object({
+  status: z.enum(['pending', 'denied']),
+  code: z.string().regex(/^[A-Z0-9]{6}$/),
+  name: z.string(),
+})
 export const roomSchema = z
   .object({
     code: z.string().regex(/^[A-Z0-9]{6}$/),
@@ -52,6 +62,7 @@ export const roomSchema = z
     paused: z.boolean(),
     milliseconds: z.number(),
     result: resultSchema.nullable(),
+    joinRequests: z.array(joinRequestSchema),
   })
   .refine(
     (r) =>
@@ -62,10 +73,12 @@ export const roomSchema = z
   )
 export type Room = z.infer<typeof roomSchema>
 export type Result = z.infer<typeof resultSchema>
+export type JoinRequest = z.infer<typeof joinRequestSchema>
+export type PendingJoin = z.infer<typeof pendingJoinSchema>
 export type Settings = Pick<Room, 'category' | 'difficulty' | 'minutes' | 'imposters'>
 export type Action =
   | ({ action: 'settings' } & Partial<Settings>)
-  | { action: 'kick' | 'vote'; target: number }
+  | { action: 'kick' | 'vote' | 'approve' | 'deny'; target: number }
   | {
       action:
         | 'start'
@@ -83,7 +96,7 @@ export type Action =
 export type Entry =
   | { action: 'create'; name: string }
   | { action: 'join'; code: string; name: string }
-  | { action: 'sync'; code: string }
+  | { action: 'sync' | 'join_status' | 'cancel_join'; code: string }
 export type Command = Entry | (Action & { code: string; round: number })
 export interface GameProps {
   room: Room

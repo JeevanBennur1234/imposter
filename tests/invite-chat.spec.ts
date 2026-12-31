@@ -41,6 +41,8 @@ test('copied invitations join exactly one room and every member can chat', async
       await page.getByLabel('Display name').fill(name)
       if (page === phone) await page.getByLabel('Display name').press('Enter')
       else await page.getByRole('button', { name: 'Join room' }).click()
+      await expect(page.getByRole('heading', { name: 'Waiting for host' })).toBeVisible()
+      await host.getByRole('button', { name: 'Approve ' + name }).click()
       await expect(page.locator('.ticket b')).toHaveText(code)
     }
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, afterAll, expect, it } from 'vitest'
 import { openDatabase, rpc } from '../dev/database'
-import { roomSchema, categories } from '../src/types/game'
+import { pendingJoinSchema, roomSchema, categories } from '../src/types/game'
 import { outcome, timeLeft } from '../src/game/rules'
 
 let db: Awaited<ReturnType<typeof openDatabase>>
@@ -17,7 +17,16 @@ async function setup(count = 3) {
   const room = roomSchema.parse(await rpc(db, ids[0]!, { action: 'create', name: 'Player' }))
   const call = async (i: number, action: string, props: Record<string, unknown> = {}) =>
     roomSchema.parse(await rpc(db, ids[i]!, { code: room.code, round: 1, action, ...props }))
-  const join = (i: number) => call(i, 'join', { name: 'Player' })
+  const join = async (i: number) => {
+    const req = pendingJoinSchema.parse(
+      await rpc(db, ids[i]!, { code: room.code, round: 0, action: 'join', name: 'Player' }),
+    )
+    expect(req.status).toBe('pending')
+    const lobby = await call(0, 'sync', { round: 0 })
+    const match = lobby.joinRequests.at(-1)!
+    await call(0, 'approve', { round: 0, target: match.id })
+    return call(i, 'join_status', { round: 0 })
+  }
   for (let i = 1; i < count; i++) await join(i)
   return { ids, room, call, join }
 }

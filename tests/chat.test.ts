@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, afterAll, it, expect } from 'vitest'
 import { installLocalAudio, localAudio } from '../dev/audio'
 import { openDatabase, rpc } from '../dev/database'
-import { roomSchema } from '../src/types/game'
+import { pendingJoinSchema, roomSchema } from '../src/types/game'
 
 let db: Awaited<ReturnType<typeof openDatabase>>
 beforeAll(async () => {
@@ -20,8 +20,13 @@ async function party() {
   const { topic, code } = roomSchema.parse(await rpc(db, host, { action: 'create', name: 'Kim' }))
   const play = (who: string, action: string, extra = {}) =>
     rpc(db, who, { code, round: 0, action, ...extra })
-  const join = (who: string) =>
-    play(who, 'join', { name: 'Jo' }).then((data) => roomSchema.parse(data))
+  const join = async (who: string) => {
+    const req = pendingJoinSchema.parse(await play(who, 'join', { name: 'Jo' }))
+    expect(req.status).toBe('pending')
+    const lobby = roomSchema.parse(await play(host, 'sync'))
+    await play(host, 'approve', { target: lobby.joinRequests.at(-1)!.id })
+    return roomSchema.parse(await play(who, 'join_status'))
+  }
   const chat = (who: string, extra = {}) => rpc(db, who, { topic, action: 'list', ...extra }, true)
   const send = (who: string, text: string, id: string = randomUUID()) =>
     chat(who, { action: 'send', text, id, name: 'Forged' })

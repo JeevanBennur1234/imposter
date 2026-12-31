@@ -4,7 +4,7 @@ import { useRef } from 'react'
 const steps = [
   [
     'Gather your group',
-    'One player creates a room. Everyone else enters the code on their own screen. You need 3–12 players.',
+    'One player creates a room. Everyone else enters the code and waits for the host to approve them. You need 3–12 players.',
   ],
   [
     'Peek at your word',

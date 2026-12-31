@@ -1,7 +1,7 @@
 import { subscribeRoom } from '../src/services/roomEvents'
 import { createClient } from '@supabase/supabase-js'
 import { expect, it } from 'vitest'
-import { roomSchema, type Room } from '../src/types/game'
+import { pendingJoinSchema, roomSchema, type Room } from '../src/types/game'
 import { outcome } from '../src/game/rules'
 import { liveConfig } from './liveConfig'
 
@@ -71,10 +71,17 @@ it('verifies hosted Auth, Realtime, RLS, concurrency, private ballots and consec
         )
       })
     await Promise.all([listen(host, events), listen(outsider, outsiderEvents)])
-    const [b, c] = await Promise.all([
-      play(one, 'join', { name: 'B' }),
-      play(two, 'join', { name: 'C' }),
-    ])
+    const joinAndApprove = async (client: Client, name: string) => {
+      const req = pendingJoinSchema.parse(await raw(client, 'join', { name }))
+      expect(req.status).toBe('pending')
+      const lobbyState = await play(host, 'sync')
+      const match = lobbyState.joinRequests.find((r) => r.name === name)
+      expect(match).toBeTruthy()
+      await play(host, 'approve', { target: match!.id })
+      return play(client, 'join_status')
+    }
+    const b = await joinAndApprove(one, 'B')
+    const c = await joinAndApprove(two, 'C')
     await expect.poll(() => events.length, { timeout: 15000 }).toBeGreaterThanOrEqual(2)
     for (const event of events) expect(event).toStrictEqual({ topic, revision: expect.any(Number) })
     const lobby = await play(host, 'sync')

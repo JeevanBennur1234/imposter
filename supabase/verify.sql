@@ -2,7 +2,7 @@
 select
   (select count(*) >= 3000 and count(distinct category) >= 12
     from imposter.word_pairs) as bank_ok,
-  (select count(*)=10 and bool_and(relrowsecurity) from pg_class
+  (select count(*)=11 and bool_and(relrowsecurity) from pg_class
     where relnamespace='imposter'::regnamespace and relkind='r') as private_rls,
   not has_schema_privilege('authenticated','imposter','USAGE')
     and not has_schema_privilege('anon','imposter','USAGE') as private_schema,
@@ -11,6 +11,7 @@ select
   not has_table_privilege('authenticated','imposter.recent_words','SELECT')
     and not has_table_privilege('authenticated','imposter.word_history_owners','SELECT')
     and not has_function_privilege('authenticated','imposter.pick_fresh_pair(uuid,text,text)','EXECUTE') as private_word_history,
+  not has_table_privilege('authenticated','imposter.join_requests','SELECT,INSERT,UPDATE,DELETE') as private_join_requests,
   exists(select from pg_publication_tables where pubname='supabase_realtime'
     and schemaname='public' and tablename='imposter_events')
     and not exists(select from pg_publication_tables where pubname='supabase_realtime'

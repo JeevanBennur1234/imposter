@@ -22,7 +22,12 @@ async function party(host = randomUUID()) {
       round: 0,
       ...props,
     })
-  await Promise.all([1, 2].map((player) => play(player, 'join', { name: 'Player' + player })))
+  for (const player of [1, 2]) {
+    await play(player, 'join', { name: 'Player' + player })
+    const lobby = roomSchema.parse(await play(0, 'sync'))
+    await play(0, 'approve', { target: lobby.joinRequests[0]!.id })
+    roomSchema.parse(await play(player, 'join_status'))
+  }
   return { room, play, ids }
 }
 

@@ -3,10 +3,15 @@ import { ArrowRight, Users, Clock3, Plus, UserRound, Hash } from 'lucide-react'
 import { cleanCode, formatCode, invitedCode, clearInvite, savedCode } from '../utils/session'
 import type { Entry } from '../types/game'
 
-export function Home({ send, busy }: { send: (entry: Entry) => void; busy: boolean }) {
-  const [name, setName] = useState('')
+export function Home({ send, busy, initialName = '', initialCode = '' }: {
+  send: (entry: Entry) => void
+  busy: boolean
+  initialName?: string
+  initialCode?: string
+}) {
+  const [name, setName] = useState(initialName)
   const invited = invitedCode()
-  const [code, setCode] = useState(() => (invited ? formatCode(invited) : ''))
+  const [code, setCode] = useState(() => (invited ? formatCode(invited) : initialCode ? formatCode(initialCode) : ''))
   const [validation, setValidation] = useState('')
   const previous = invited ? '' : savedCode()
   function play(join: boolean) {

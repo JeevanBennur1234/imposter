@@ -38,6 +38,9 @@ test('chat survives phase changes, retries text once and plays microphone audio'
     await player.goto('/?room=' + code)
     await player.getByLabel('Display name').fill(name)
     await player.getByRole('button', { name: 'Join room', exact: true }).click()
+    await expect(player.getByRole('heading', { name: 'Waiting for host' })).toBeVisible()
+    await page.getByRole('button', { name: 'Approve ' + name }).click()
+    await expect(player.getByRole('heading', { name: 'Room lobby' })).toBeVisible()
   }
   await phone.getByRole('button', { name: /Chat.*1 unread/ }).click()
   await expect(phone.getByRole('log')).toContainText(message)

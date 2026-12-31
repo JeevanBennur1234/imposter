@@ -32,15 +32,34 @@ export function App() {
   return <Game />
 }
 function Game() {
-  const { room, code, send, busy, offline, realtime, error, dismiss, home, received, act } =
-    useGame()
+  const {
+    room,
+    pending,
+    lastJoin,
+    code,
+    send,
+    busy,
+    offline,
+    realtime,
+    error,
+    dismiss,
+    home,
+    cancelJoin,
+    received,
+    act,
+  } = useGame()
   const Screen = room ? screens[room.phase] : null
   return (
     <div className="shell">
       <header>
-        <button className="brand" aria-label="Imposter home" onClick={home} disabled={!code}>
+        <button
+          className="brand"
+          aria-label="Imposter home"
+          onClick={pending ? cancelJoin : home}
+          disabled={!code && !pending}
+        >
           <img src="/mask.svg" alt="" width="38" height="31" />
-          {room ? formatCode(room.code) : 'Imposter'}
+          {room ? formatCode(room.code) : pending ? formatCode(pending.code) : 'Imposter'}
         </button>
         {room && <Chat key={room.topic} room={room} />}
         <Help />
@@ -82,6 +101,20 @@ function Game() {
             received={received}
           />
         </main>
+      ) : pending ? (
+        <main className="panel max-w-md m-auto text-center">
+          <h1>Waiting for host</h1>
+          <p className="mt-2">
+            Your request to join <strong>{formatCode(pending.code)}</strong> as{' '}
+            <strong>{pending.name}</strong> has been sent.
+          </p>
+          <p role="status" className="mt-4">
+            Waiting for the room leader to approve your request…
+          </p>
+          <button className="secondary mt-6" disabled={busy} onClick={cancelJoin}>
+            Cancel request
+          </button>
+        </main>
       ) : code ? (
         <main className="panel max-w-md m-auto text-center">
           <p>Reconnecting to {formatCode(code)}…</p>
@@ -90,7 +123,12 @@ function Game() {
           </button>
         </main>
       ) : (
-        <Home send={send} busy={busy} />
+        <Home
+          send={send}
+          busy={busy}
+          initialName={lastJoin?.name}
+          initialCode={lastJoin?.code}
+        />
       )}
       <footer>
         <i />

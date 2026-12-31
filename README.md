@@ -57,6 +57,8 @@ npx.cmd --yes supabase@3.8.0 db push --remote=$projectRef --dry-run --skip-vault
 | 7 | [Expand word bank](supabase/migrations/202612300001_expand_word_bank.sql) | Add 125 candidate pairs across base categories, with duplicates skipped |
 | 8 | [Word variety](supabase/migrations/202612300002_word_variety.sql) | Expand themed pairs and enforce a creator-scoped 500-word rolling cooldown |
 | 9 | [Room chat](supabase/migrations/202612310001_room_chat.sql) | Member-only chat, private voice bucket, event stream and cleanup schedule |
+| 10 | [Join requests](supabase/migrations/202612310002_join_requests.sql) | Host approval before joining or rejoining a room |
+| 11 | [Join request compatibility](supabase/migrations/202612310003_join_requests_word_cooldown.sql) | Retain the creator-scoped 500-word cooldown alongside host approval |
 
 4. Apply pending migrations after confirming the target. Enable pg_cron and pg_net under Database → Extensions and make sure Vault is available.
 
@@ -106,6 +108,7 @@ npm run test:online
 
 ## Rules
 
+- New players request to join by room code or invite link; only the current host can approve or deny a request. Pending players cannot access room chat or game data. Removed players must request approval again.
 - Room codes contain six characters. Both `K9X42B` and `K9X-42B` are accepted. Invite URLs use `?room=K9X42B`. Names are limited to 16 characters. Duplicate names get a numbered suffix.
 - The host picks one imposter or two with at least six players, a discussion of 2, 3 or 5 minutes, one of 17 topical categories (or **Mixed**) and Easy, Medium or Hard difficulty. The expanded word bank spans Indian culture and food, college life, technology, sports, and general international topics alongside the original categories. Every category has eligible pairs at every difficulty.
 - Mixed draws across every topic at the selected difficulty. The database chooses the pair, randomizes which word is the majority word, and excludes both individual words from the room creator's previous 250 deals (500 words), even when the creator creates another room or changes game settings. The room keeps its original history owner if the host changes.
@@ -158,6 +161,6 @@ The browser suite starts and closes an isolated local server on port 5186. To us
 ## Operations and limits
 
 - A 45-second heartbeat gap marks a player offline on the next room request. The earliest connected participant takes over if needed. Reloading in the same tab retains the player, word and ballot. A returning host does not displace the replacement. Background tabs can be suspended long enough to trigger handoff.
-- Offline players keep their seats during a round. The host can advance the secret phase or close voting. Before the next deal, wait for those players or return to the lobby to remove them. A kicked account cannot rejoin that room. Losing tab storage loses the guest identity.
+- Offline players keep their seats during a round. The host can advance the secret phase or close voting. Before the next deal, wait for those players or return to the lobby to remove them. A kicked account needs host approval to rejoin that room. Losing tab storage loses the guest identity.
 - The database serializes transitions per room and enforces round numbers and one vote per player. Per account, each minute allows up to 180 requests, 60 changes, 20 join attempts and 5 creates. Failed attempts count. Anonymous accounts can be replaced, so monitor Supabase Auth quotas and configure a compatible CAPTCHA flow before an untrusted public launch.
 - Rooms expire after 30 minutes without requests or 12 hours in total. The last lobby departure deletes the room immediately. The scheduled job removes up to 500 expired rooms and up to 500 histories inactive for 30 days per run, and purges stale rate-limit counters. A request against an expired room also removes it. PGlite runs no scheduled jobs.

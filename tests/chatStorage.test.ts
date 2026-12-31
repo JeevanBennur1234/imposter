@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { it, expect } from 'vitest'
 import { openDatabase, rpc } from '../dev/database'
-import { roomSchema } from '../src/types/game'
+import { pendingJoinSchema, roomSchema } from '../src/types/game'
 
 // Exercise the hosted branch of the actual migration, including its policies,
 // without needing Supabase credentials, a network connection or a real bucket.
@@ -24,7 +24,16 @@ it('restricts Storage access, verifies metadata and only collects abandoned uplo
     const { topic, code } = roomSchema.parse(
       await rpc(db, host, { action: 'create', name: 'Host' }),
     )
-    const jo = roomSchema.parse(await rpc(db, guest, { action: 'join', code, name: 'Jo' }))
+    const req = pendingJoinSchema.parse(await rpc(db, guest, { action: 'join', code, name: 'Jo' }))
+    expect(req.status).toBe('pending')
+    const lobby = roomSchema.parse(await rpc(db, host, { action: 'sync', code, round: 0 }))
+    await rpc(db, host, {
+      action: 'approve',
+      code,
+      round: 0,
+      target: lobby.joinRequests[0]!.id,
+    })
+    const jo = roomSchema.parse(await rpc(db, guest, { action: 'join_status', code, round: 0 }))
     const id = randomUUID(),
       path = topic + '/' + id
     const post = (action: string) => rpc(db, host, { topic, id, duration: 1500, action }, true)

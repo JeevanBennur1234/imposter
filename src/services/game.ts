@@ -1,4 +1,4 @@
-import { roomSchema, type Command } from '../types/game'
+import { pendingJoinSchema, roomSchema, type Command } from '../types/game'
 import { identity } from '../utils/session'
 import { backendConfig } from './config'
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -32,7 +32,12 @@ export async function request(command: Command) {
     typeof response.error === 'string'
   )
     throw new Error(response.error)
-  if (command.action === 'leave' && response === null) return null
+  if ((command.action === 'leave' || command.action === 'cancel_join') && response === null)
+    return null
+  if (command.action === 'join' || command.action === 'join_status') {
+    const pending = pendingJoinSchema.safeParse(response)
+    if (pending.success) return pending.data
+  }
   const parsed = roomSchema.safeParse(response)
   if (!parsed.success) throw new Error('Unexpected game response. Check the database migrations.')
   return parsed.data
