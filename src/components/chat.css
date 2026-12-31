@@ -73,14 +73,103 @@
   margin-left: auto;
   border-radius: 16px 4px 16px 16px;
 }
-.chat audio {
-  width: 100%;
-  min-width: 206px;
-  height: 40px;
-  margin-top: 5px;
-}
 .chat audio[hidden] {
   display: none;
+}
+.voice-player {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 224px;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 7px;
+  white-space: normal;
+}
+.voice-play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-sun);
+  color: #211536;
+  padding: 0;
+  flex: none;
+}
+.voice-play svg {
+  flex-shrink: 0;
+}
+.voice-timeline {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.voice-seek {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.voice-seek::-webkit-slider-runnable-track {
+  height: 5px;
+  background: linear-gradient(
+    to right,
+    #ffe586 0 var(--voice-progress),
+    #c8b9e464 var(--voice-progress) 100%
+  );
+  border-radius: 10px;
+}
+.voice-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4px;
+  background: #ffe586;
+  border: 0;
+  border-radius: 50%;
+}
+.voice-seek::-moz-range-track {
+  height: 5px;
+  background: linear-gradient(
+    to right,
+    #ffe586 0 var(--voice-progress),
+    #c8b9e464 var(--voice-progress) 100%
+  );
+  border-radius: 10px;
+}
+.voice-seek::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  background: #ffe586;
+  border: 0;
+  border-radius: 50%;
+}
+.voice-seek:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.voice-time {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: #eee5ff;
+  line-height: 1.2;
+}
+.voice-status {
+  color: #eee5ff;
+  font-size: 0.72rem;
+  line-height: 1.3;
 }
 .chat article strong {
   color: #ffe586;
