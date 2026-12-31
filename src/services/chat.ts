@@ -22,7 +22,16 @@ async function chat(command: Record<string, unknown>) {
     const response = await roomClient()
       .rpc('imposter_chat', { command })
       .abortSignal(AbortSignal.timeout(12000))
-    if (response.error) throw new Error('Chat unavailable. Check your connection.')
+    if (response.error) {
+      if (response.error.code === 'PGRST202' || response.error.code === '42883')
+        throw new Error('Chat is not configured on the server yet. Please try again later.')
+      if (response.status === 401 || response.status === 403)
+        throw new Error('Chat access expired. Rejoin the room and try again.')
+      if (response.status === 429) throw new Error('Chat limit reached. Try again in a minute.')
+      if (response.status >= 500)
+        throw new Error('Chat server unavailable. Please try again shortly.')
+      throw new Error('Could not reach chat. Check your connection and retry.')
+    }
     data = response.data
   }
   if (data && typeof data === 'object' && 'error' in data) throw new Error(String(data.error))

@@ -2,11 +2,15 @@ import { useCallback, useRef, useState } from 'react'
 import { useRoomSync } from './useRoomSync'
 import { request } from '../services/game'
 import type { Command, Room, Action } from '../types/game'
-import { invited, saveCode, savedCode } from '../utils/session'
+import { invitedCode, saveCode, savedCode } from '../utils/session'
 
 export function useGame() {
   const [room, setRoom] = useState<Room | null>(null)
-  const [code, setCode] = useState(() => (invited && invited !== savedCode() ? '' : savedCode()))
+  const [code, setCode] = useState(() => {
+    const invited = invitedCode()
+    const saved = savedCode()
+    return invited && invited !== saved ? '' : saved
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
@@ -53,6 +57,12 @@ export function useGame() {
         if (ticket !== version.current) return
         const message =
           reason instanceof Error ? reason.message : 'Unable to connect. Please try again.'
+        // A failed invitation must stay on its join screen. Never fall back
+        // to making a new room or resuming a different saved room.
+        if (command.action === 'join') {
+          setError(message)
+          return
+        }
         if (
           message.startsWith('Room not found') ||
           message.startsWith('You are no longer') ||
@@ -60,7 +70,7 @@ export function useGame() {
           message.startsWith('Session expired')
         ) {
           home()
-          if (command.action !== 'join' && command.action !== 'create') saveCode('')
+          if (command.action !== 'create') saveCode('')
           setError(message)
         } else if (background) setOffline(true)
         else setError(message)

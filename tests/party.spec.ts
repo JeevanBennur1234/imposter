@@ -20,14 +20,24 @@ test('three independent tabs play, reload, vote and replay', async ({ context, p
     await expect(host.getByText(/Connecting to Realtime/)).toHaveCount(0)
   }
   const code = await host.locator('.ticket b').innerText()
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await button(host, 'Copy invite link').click()
+  await expect(host.getByText('Invite link copied')).toBeVisible()
+  const invite = await host.evaluate(() => navigator.clipboard.readText())
+  expect(new URL(invite).searchParams.get('room')).toBe(code.replace('-', ''))
   for (const [page, name] of [
     [guest, 'Jo'],
     [phone, 'Lee'],
   ] as const) {
-    await page.goto('/?room=' + code)
+    await page.goto(page === guest ? invite : '/?room=' + code)
+    await expect(heading(page, 'Join your friends')).toBeVisible()
+    await expect(button(page, 'Create room')).toHaveCount(0)
+    await expect(page.getByLabel('Room code')).toHaveValue(code)
     await page.getByLabel('Display name').fill(name)
-    await button(page, 'Join').click()
+    if (page === guest) await page.getByLabel('Display name').press('Enter')
+    else await button(page, 'Join room').click()
     await expect(heading(page, 'Room lobby')).toBeVisible()
+    await expect(page.locator('.ticket b')).toHaveText(code)
   }
   await expect(button(host, 'Start game')).toBeEnabled()
   await button(host, 'Animals').click()

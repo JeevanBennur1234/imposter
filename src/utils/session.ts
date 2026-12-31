@@ -7,7 +7,16 @@ export function cleanCode(value: string) {
 export function invite(code: string) {
   return location.origin + location.pathname + '?room=' + code
 }
-export const invited = cleanCode(new URLSearchParams(location.search).get('room') ?? '')
+export function invitedCode() {
+  const value = cleanCode(new URLSearchParams(location.search).get('room') ?? '')
+  return /^[A-Z0-9]{6}$/.test(value) ? value : ''
+}
+
+export function clearInvite() {
+  const url = new URL(location.href)
+  url.searchParams.delete('room')
+  history.replaceState(null, '', url)
+}
 const key = 'imposter.room.v1.' + (import.meta.env.VITE_SUPABASE_URL || 'local')
 export function savedCode() {
   try {

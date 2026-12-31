@@ -16,7 +16,7 @@ npm run dev
 Open the Vite URL printed in your terminal. With both Supabase variables blank, Vite development runs [PGlite](https://pglite.dev/) in memory on the development server. It uses the same PostgreSQL migrations as Supabase and emulates guest identities locally. No Docker or Supabase account is required for this mode.
 
 1. Enter a name, choose **Create room** and copy the invite link.
-2. Paste the link into two fresh tabs at the same origin. Give each player a name and select **Join**. Duplicating an existing tab can copy its session.
+2. Paste the link into two fresh tabs at the same origin. Give each player a name and select **Join room** (or press Enter). The invitation opens a join-only screen for the exact invited room; creating a new room requires choosing **Back to home**. Duplicating an existing tab can copy its session.
 3. Start the game from the host tab. Switch tabs to play each turn.
 
 Refresh restores a player in the same tab. Select the room code in the header to go home and **Resume** to return. Use **Leave room** in the lobby to free a seat. If the host leaves the lobby, the earliest connected player becomes host. Closing a tab can lose its identity. A local server restart clears all local rooms. Keep the local server on loopback because it trusts the development client’s identity.

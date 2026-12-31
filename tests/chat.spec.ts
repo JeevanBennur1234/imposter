@@ -37,7 +37,7 @@ test('chat survives phase changes, retries text once and plays microphone audio'
   ] as const) {
     await player.goto('/?room=' + code)
     await player.getByLabel('Display name').fill(name)
-    await player.getByRole('button', { name: 'Join' }).click()
+    await player.getByRole('button', { name: 'Join room', exact: true }).click()
   }
   await phone.getByRole('button', { name: /Chat.*1 unread/ }).click()
   await expect(phone.getByRole('log')).toContainText(message)
@@ -54,7 +54,8 @@ test('chat survives phase changes, retries text once and plays microphone audio'
   })
   const stopped = () =>
     page.evaluate(() =>
-      (window as Window & { recordedStream?: MediaStream }).recordedStream?.getTracks()
+      (window as Window & { recordedStream?: MediaStream }).recordedStream
+        ?.getTracks()
         .every((t) => t.readyState === 'ended'),
     )
   await page.getByLabel('Record voice message').click()

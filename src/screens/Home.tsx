@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import { ArrowRight, Users, Clock3, Plus, UserRound, Hash } from 'lucide-react'
-import { cleanCode, formatCode, invited, savedCode } from '../utils/session'
+import { cleanCode, formatCode, invitedCode, clearInvite, savedCode } from '../utils/session'
 import type { Entry } from '../types/game'
 
 export function Home({ send, busy }: { send: (entry: Entry) => void; busy: boolean }) {
   const [name, setName] = useState('')
-  const [code, setCode] = useState(invited.slice(0, 7))
+  const invited = invitedCode()
+  const [code, setCode] = useState(() => (invited ? formatCode(invited) : ''))
   const [validation, setValidation] = useState('')
-  const previous = savedCode()
+  const previous = invited ? '' : savedCode()
   function play(join: boolean) {
     if (busy) return
     const clean = name.trim()
     if (!clean) return setValidation('Enter your display name.')
-    const value = cleanCode(code)
+    const value = invited || cleanCode(code)
     if (join && !/^[A-Z0-9]{6}$/.test(value))
       return setValidation('Enter a six-character room code.')
     setValidation('')
@@ -41,11 +42,15 @@ export function Home({ send, busy }: { send: (entry: Entry) => void; busy: boole
         className="panel start"
         onSubmit={(e) => {
           e.preventDefault()
-          play(Boolean(code))
+          play(Boolean(invited || code))
         }}
       >
-        <h2>Let’s play</h2>
-        <p className="mb-6">Start a new room or join your friends.</p>
+        <h2>{invited ? 'Join your friends' : 'Let’s play'}</h2>
+        <p className="mb-6">
+          {invited
+            ? 'You have been invited to a room. Enter your name to join it.'
+            : 'Start a new room or join your friends.'}
+        </p>
         <label htmlFor="name">Display name</label>
         <div className="field">
           <UserRound />
@@ -58,11 +63,21 @@ export function Home({ send, busy }: { send: (entry: Entry) => void; busy: boole
             placeholder="Enter your name"
           />
         </div>
-        <button className="primary mt-4" disabled={busy} type="button" onClick={() => play(false)}>
-          <Plus />
-          Create room
-        </button>
-        <div className="divider">or join a room</div>
+        {!invited && (
+          <>
+            <button
+              className="primary mt-4"
+              disabled={busy}
+              type="button"
+              onClick={() => play(false)}
+            >
+              <Plus />
+              Create room
+            </button>
+            <div className="divider">or join a room</div>
+          </>
+        )}
+        {invited && <div className="mt-4" />}
         <label htmlFor="code">Room code</label>
         <div className="flex gap-3">
           <div className="field min-w-0 flex-1">
@@ -70,19 +85,42 @@ export function Home({ send, busy }: { send: (entry: Entry) => void; busy: boole
             <input
               id="code"
               spellCheck={false}
-              value={code}
+              value={invited ? formatCode(invited) : code}
+              readOnly={Boolean(invited)}
               maxLength={7}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="ABC-123"
             />
           </div>
-          <button className="accent" disabled={busy} type="button" onClick={() => play(true)}>
-            Join <ArrowRight size={19} />
-          </button>
+          {!invited && (
+            <button className="accent" disabled={busy} type="button" onClick={() => play(true)}>
+              Join <ArrowRight size={19} />
+            </button>
+          )}
         </div>
-        <button type="submit" disabled={busy} hidden>
-          Play
-        </button>
+        {invited ? (
+          <>
+            <button className="primary mt-4" type="submit" disabled={busy}>
+              Join room <ArrowRight size={19} />
+            </button>
+            <button
+              className="quiet mt-4 mx-auto"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                clearInvite()
+                setCode('')
+                setValidation('')
+              }}
+            >
+              Back to home
+            </button>
+          </>
+        ) : (
+          <button type="submit" disabled={busy} hidden>
+            Play
+          </button>
+        )}
         {validation && (
           <p role="alert" className="mt-4 text-rose-200">
             {validation}
