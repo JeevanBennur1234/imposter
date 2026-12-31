@@ -6,13 +6,19 @@ export function subscribeRoom(
   topic: string,
   update: (event: unknown) => void,
   status: (ready: boolean) => void,
+  chat = false,
 ) {
   let closed = false
   const channel = client
-    .channel('imposter:' + topic)
+    .channel((chat ? 'imposter-chat:' : 'imposter:') + topic)
     .on(
       'postgres_changes',
-      { event: 'UPDATE', schema: 'public', table: 'imposter_events', filter: 'topic=eq.' + topic },
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: chat ? 'imposter_chat_events' : 'imposter_events',
+        filter: 'topic=eq.' + topic,
+      },
       (payload) => {
         if (!closed) update(payload.new)
       },

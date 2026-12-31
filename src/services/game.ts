@@ -6,8 +6,8 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const backend = backendConfig(import.meta.env.LOCAL_GAME_ENABLED, url, key)
 export const local = backend === 'local'
 
-async function callLocal(command: Command): Promise<unknown> {
-  const response = await fetch('/__game', {
+export async function callLocal(command: unknown, endpoint = '/__game'): Promise<unknown> {
+  const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identity: identity(), command }),

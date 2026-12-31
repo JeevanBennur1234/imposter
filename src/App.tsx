@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { Chat } from './components/Chat'
 import { Help } from './components/Help'
 import { useGame } from './hooks/useGame'
 import { Home } from './screens/Home'
@@ -41,6 +42,7 @@ function Game() {
           <img src="/mask.svg" alt="" width="38" height="31" />
           {room ? formatCode(room.code) : 'Imposter'}
         </button>
+        {room && <Chat key={room.topic} room={room} />}
         <Help />
       </header>
       {error && (

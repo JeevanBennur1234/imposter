@@ -36,12 +36,26 @@ export async function callSupabase(command: Command) {
   return response.data as unknown
 }
 
+export function roomClient() {
+  if (!client) throw new Error('Missing session.')
+  return client
+}
+
 // Never accept game data from a notification. Fetch a fresh, caller-scoped snapshot.
-export function watchRoom(topic: string, refresh: () => void, status: (ready: boolean) => void) {
-  const supabase = client
-  if (!supabase) throw new Error('Missing session.')
-  return subscribeRoom(supabase, topic, refresh, (ready) => {
-    status(ready)
-    if (ready) refresh()
-  })
+export function watchRoom(
+  topic: string,
+  refresh: () => void,
+  status: (ready: boolean) => void,
+  chat = false,
+) {
+  return subscribeRoom(
+    roomClient(),
+    topic,
+    refresh,
+    (ready) => {
+      status(ready)
+      if (ready) refresh()
+    },
+    chat,
+  )
 }

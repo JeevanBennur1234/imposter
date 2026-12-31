@@ -21,6 +21,16 @@ Open the Vite URL printed in your terminal. With both Supabase variables blank, 
 
 Refresh restores a player in the same tab. Select the room code in the header to go home and **Resume** to return. Use **Leave room** in the lobby to free a seat. If the host leaves the lobby, the earliest connected player becomes host. Closing a tab can lose its identity. A local server restart clears all local rooms. Keep the local server on loopback because it trusts the development client’s identity.
 
+## Room chat
+
+Select **Chat** in any room phase. The side panel becomes a bottom sheet on small screens. Both leave the game scrollable. Press Escape in chat to close. The badge counts unseen messages from other players in this tab. The latest 50 messages load first. **Earlier messages** loads older pages, including messages sent before you joined.
+
+Press Enter or Send for plain text (1–500 characters). During secret and discussion the database rejects text containing your own word, ignoring case and repeated whitespace. Voice is not transcribed. Use the microphone on HTTPS or localhost, tap Stop, then Send or Cancel. Recording stops at 60 seconds and rejects files above 2 MiB. The browser chooses WebM/Opus, MP4 or Ogg. If access is denied, enable the site's microphone permission or use text. Retry keeps the original message ID.
+
+Chat uses `public.imposter_chat` for history and sending. Membership, expiry, names and active words come from the database. There are separate per-account minute limits of 150 chat calls including 30 sends and 5 voice preparations. The `imposter-chat:<topic>` channel carries only revision updates. Polling fills gaps and takes over if Realtime disconnects. Vite exposes `/__chat` for JSON and `/__audio` for binary audio only in local mode. The local identity is trusted, so keep Vite on loopback. To force local mode even with hosted values in .env.local, use `npm run dev -- --mode e2e` with both VITE_SUPABASE variables unset in the shell.
+
+Each voice upload reserves `<room topic UUID>/<message UUID>` for 15 minutes. Storage checks membership and the reservation. The RPC verifies ownership, MIME metadata, size and declared duration before publishing. Only posted clips can be signed. The app requests [signed playback URLs](https://supabase.com/docs/guides/storage/buckets/fundamentals) on demand for 90 seconds. Removal blocks new reads and signatures immediately. A previously issued link remains usable until expiry, and already downloaded content cannot be recalled. Room deletion cascades to messages and event rows. The cleanup function removes orphaned objects aged at least 30 minutes through the Storage API, up to 100 every 15 minutes. This covers failed uploads too. Monitor Storage, egress, Realtime and function usage in the Free project. No paid add-on is needed.
+
 ## Connect a hosted Supabase project
 
 1. Sign in at the [Supabase dashboard](https://supabase.com/dashboard). Use the dedicated Imposter project if available. Otherwise choose **New project**, select a Free organization, name it **imposter**, generate and privately save a database password, choose a nearby region and wait for provisioning. Stop if a paid upgrade is requested.
@@ -46,18 +56,40 @@ npx.cmd --yes supabase@3.8.0 db push --remote=$projectRef --dry-run --skip-vault
 | 6 | [Word-bank gameplay](supabase/migrations/202612260006_word_bank_gameplay.sql) | Authoritative category/difficulty filtering, randomized word order and no-repeat deals |
 | 7 | [Expand word bank](supabase/migrations/202612300001_expand_word_bank.sql) | Add 125 candidate pairs across base categories, with duplicates skipped |
 | 8 | [Word variety](supabase/migrations/202612300002_word_variety.sql) | Expand themed pairs and enforce a creator-scoped 500-word rolling cooldown |
+| 9 | [Room chat](supabase/migrations/202612310001_room_chat.sql) | Member-only chat, private voice bucket, event stream and cleanup schedule |
 
-4. Apply pending migrations and run the read-only checks. Both commands target the same explicit project.
+4. Apply pending migrations after confirming the target. Enable pg_cron and pg_net under Database → Extensions and make sure Vault is available.
 
 ```powershell
 npx.cmd --yes supabase@3.8.0 db push --remote=$projectRef --skip-vault
+```
+
+### Deploy voice cleanup and verify
+
+Use the same project reference as the dry run. After the database push, deploy the function. Its dedicated token check runs inside the function, so JWT verification is disabled for this endpoint only. Without a matching token it returns 403. The job makes no requests until both Vault entries exist.
+
+```powershell
+npx.cmd --yes supabase@3.8.0 functions deploy cleanup-voice --remote=$projectRef --use-api --no-verify-jwt
+[byte[]]$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+[Convert]::ToBase64String($bytes) | Set-Clipboard
+```
+
+1. In **Edge Functions → Secrets**, save the clipboard value as `CLEANUP_TOKEN`. In **Integrations → Vault**, save that same value as `imposter_cleanup_token`. Create `imposter_project_url` in Vault with `https://<project-ref>.supabase.co` without a trailing slash. Update existing entries instead of adding duplicates. Clear the clipboard with `Set-Clipboard -Value ' '`. The [scheduler](https://supabase.com/docs/guides/functions/schedule-functions) uses pg_cron and pg_net. Leave all database service credentials in the platform's [function secrets](https://supabase.com/docs/guides/functions/secrets). Never put them in Vault, the client, or the repository.
+2. Under **Storage**, confirm `imposter-voice` is private with the 2 MiB cap and only audio/webm, audio/mp4 and audio/ogg. Review other policies on storage.objects for broad access. Under **Database → Publications**, confirm both public event tables are in `supabase_realtime`. Under **Integrations → Cron**, check `imposter-cleanup` and `imposter-voice-cleanup` are active. Check **Edge Functions → cleanup-voice → Invocations** for a 200 response after the next quarter hour. A successful Cron run alone doesn't prove HTTP delivery.
+3. Run the read-only verification command below. It checks SQL configuration. It cannot test the deployed function secret or browser recording.
+
+```powershell
 npx.cmd --yes supabase@3.8.0 db query --remote=$projectRef --read-only --file supabase/verify.sql
 ```
 
-Check the [Realtime publication](https://supabase.com/docs/guides/realtime/postgres-changes) includes `public.imposter_events`. Never add private game tables. Expect every value in [the verification query](supabase/verify.sql) to be true. If the publication is missing, enable the events table in Publications. If maintenance cannot run, check availability of the Cron extension before retrying the pending maintenance migration.
-5. After the security checks pass, open **Authentication → Sign In / Providers**, enable [anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous) if needed and save. Leave protections and rate limits enabled. The CLI configuration in `supabase/config.jsonc` declares only the anonymous sign-in setting for hosted Auth.
-6. In **Connect** or **Settings → API Keys**, locate the project HTTPS URL and its [publishable key](https://supabase.com/docs/guides/getting-started/api-keys). Copy `.env.example` to `.env.local` only if the latter does not exist. Fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` locally. Never place a service role, secret key, database password or management token in Vite settings or chat.
-7. Restart `npm run dev`. The footer should show **Online game**. Run both hosted checks below. For deployment, set the same two variables in the build environment and run `npm run build`. Serve `dist/` over HTTPS. A build without settings deliberately shows **Online setup required**. Neither the production build nor `npm run preview` serves a local game API.
+Check the [Realtime publication](https://supabase.com/docs/guides/realtime/postgres-changes) includes `public.imposter_events` and `public.imposter_chat_events`. Never add private game tables. Expect every value in [the verification query](supabase/verify.sql) to be true. If the publication is missing, enable the events table in Publications. If maintenance cannot run, check availability of the Cron extension before retrying the pending maintenance migration.
+
+### Configure the web app
+
+1. After the security checks pass, open **Authentication → Sign In / Providers**, enable [anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous) if needed and save. Leave protections and rate limits enabled. The CLI configuration in `supabase/config.jsonc` declares only the anonymous sign-in setting for hosted Auth.
+2. In **Connect** or **Settings → API Keys**, locate the project HTTPS URL and its [publishable key](https://supabase.com/docs/guides/getting-started/api-keys). Copy `.env.example` to `.env.local` only if the latter does not exist. Fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` locally. Never place a service role, secret key, database password or management token in Vite settings or chat.
+3. Restart `npm run dev`. The footer should show **Online game**. Run both hosted checks below. For deployment, set the same two variables in the build environment and run `npm run build`. Serve `dist/` over HTTPS. A build without settings deliberately shows **Online setup required**. Neither the production build nor `npm run preview` serves a local game API.
 
 ## Hosted verification
 

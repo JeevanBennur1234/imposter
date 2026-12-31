@@ -1,0 +1,150 @@
+.chat-toggle {
+  margin-left: auto;
+  color: #fff;
+  gap: 6px;
+}
+.chat-toggle b {
+  border-radius: 99px;
+  padding: 1px 6px;
+  background: var(--color-sun);
+  color: #211536;
+}
+.chat-toggle[aria-expanded='true'] {
+  background: #6941bb;
+  border-color: #be9aff;
+}
+.chat.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: fixed;
+  z-index: 4;
+  inset: 20px 20px 20px auto;
+  width: 340px;
+  padding: 16px;
+}
+.chat h2 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+.chat-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: #473364;
+  color: #eee5ff;
+}
+.chat-icon.send {
+  background: var(--color-sun);
+  color: #1b112d;
+}
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  border-block: 1px solid #ffffff1f;
+  padding: 10px 3px;
+}
+.chat-empty {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  height: 100%;
+  color: #e9d8ff;
+}
+.chat-empty p {
+  font-size: 0.86rem;
+}
+.chat article {
+  background: #3c2d5e;
+  padding: 10px 13px;
+  border-radius: 4px 16px 16px;
+  width: fit-content;
+  max-width: 94%;
+  margin: 8px 0;
+  white-space: pre-wrap;
+}
+.chat article.mine {
+  background: #583599;
+  margin-left: auto;
+  border-radius: 16px 4px 16px 16px;
+}
+.chat audio {
+  width: 100%;
+  min-width: 206px;
+  height: 40px;
+  margin-top: 5px;
+}
+.chat audio[hidden] {
+  display: none;
+}
+.chat article strong {
+  color: #ffe586;
+  font-size: 0.88rem;
+}
+.chat time {
+  color: #e0d6f8;
+  font-size: 0.73rem;
+  margin-left: 5px;
+}
+.chat .field {
+  min-height: 46px;
+  padding: 0 11px;
+}
+@media (min-width: 841px) {
+  .shell:has(.chat) {
+    width: min(100% - 400px, 1160px);
+    margin-left: max(20px, (100% - 1520px)/2);
+  }
+  .chat.panel {
+    right: max(20px, (100% - 1520px)/2);
+  }
+}
+@media (min-width: 841px) and (max-width: 1140px) {
+  .shell:has(.chat) .game:has(section + section) {
+    grid-template-columns: 100%;
+    max-width: 500px;
+  }
+}
+@media (max-width: 840px) {
+  .chat.panel {
+    inset: auto 0 0;
+    width: 100%;
+    height: 46dvh;
+    padding: 8px 14px max(10px, env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    gap: 6px;
+    overflow: auto;
+  }
+  .chat-log {
+    min-height: 60px;
+  }
+  .shell:has(.chat) {
+    height: 100dvh;
+    padding-bottom: 46dvh;
+  }
+  .shell:has(.chat) .game {
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  .shell:has(.chat) footer {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  header:has(.chat-toggle) {
+    gap: 6px;
+  }
+  header:has(.chat-toggle) > .quiet:last-of-type {
+    font-size: 0;
+    gap: 0;
+  }
+  .chat-toggle {
+    padding-inline: 9px;
+  }
+}

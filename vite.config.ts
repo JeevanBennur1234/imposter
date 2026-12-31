@@ -18,6 +18,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
     !env.VITE_SUPABASE_URL &&
     !env.VITE_SUPABASE_PUBLISHABLE_KEY
   return {
+    // Vite would otherwise still inject .env.local into the browser in e2e mode.
+    envDir: mode === 'e2e' ? false : undefined,
     define: { 'import.meta.env.LOCAL_GAME_ENABLED': JSON.stringify(local) },
     plugins: [react(), tailwindcss(), local && localGame()],
   }
